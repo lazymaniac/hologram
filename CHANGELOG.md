@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-06
+
+Theme: the default map is the shape of the code, nothing more.
+
+### Changed
+
+- **The no-flag default is now the minimal map.** A build with no
+  `--features` option recalls `DEFAULT_FEATURES` — classes, method names, and
+  constants — instead of every fact class: no parameters, return types,
+  fields, call-named chains, or test index. `--features all` is the only way
+  to reach the full map, and because the minimal default is a real choice the
+  footer stamps `features constants,private` to make it readable back. The
+  selection self-documents: an omitted flag and an explicit
+  `--features constants,private` produce the same stamped map.
+- **Dropped `calls` now leaves a count, not silence.** Functions that make
+  project calls carry a `>N` marker stating how much they lean on the rest of
+  the project; functions without project calls carry no marker. The legend
+  gains a `>N=calls` clause whenever the marker is on screen.
+- **Elided arguments read as `(...)`, not `(_)`.** With `params` deselected,
+  a callable's arity is no longer spelled out as placeholder underscores; the
+  renderer's existing elision form says arguments exist without promising
+  names or a count. Zero-argument callables stay `()`.
+
 ## [0.17.0] - 2026-09-02
 
 Theme: only what cannot be read somewhere already.
