@@ -1239,7 +1239,8 @@ def render_simple(root: Path, symbols: list[Symbol], files: list[Path],
     the CLI's no-flag default is DEFAULT_FEATURES, the minimal map). A
     deselected class is never cataloged as a budget bundle, so the budget
     search cannot restore what the user asked not to see. With `calls`
-    deselected, functions that make project calls carry a `>N` count instead.
+    deselected and `callcount` selected, functions that make project calls
+    carry a `>N` count instead.
 
     pkg
       Class(K{fields})
@@ -1804,11 +1805,11 @@ def render_simple(root: Path, symbols: list[Symbol], files: list[Path],
                     and not _essential_method(sym) and _on("usage")):
                 sig = f"{sig} ×0"
         kept = _selected_calls(sym)
-        # With callee names deselected, the count is the remaining fact: how
-        # much a function leans on the rest of the project. Functions without
-        # project calls carry no marker at all.
+        # With callee names deselected and the count selected, the count is
+        # the remaining fact: how much a function leans on the rest of the
+        # project. Functions without project calls carry no marker at all.
         count = (f" >{len(resolved_calls[id(sym)])}"
-                 if not kept and not _on("calls")
+                 if not kept and not _on("calls") and _on("callcount")
                  and sym.kind in ("fn", "method")
                  and resolved_calls.get(id(sym)) else "")
         if sym.raises and not plain and _on("raises"):

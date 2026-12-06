@@ -62,6 +62,7 @@ TYPE_KINDS = ("class", "interface", "record", "enum", "type")
 # competing with it.
 FEATURES: tuple[tuple[str, str], ...] = (
     ("calls", "call chains between project symbols (sig > callee)"),
+    ("callcount", "the >N call-count marker where chains were deselected"),
     ("types", "declared return and parameter types (:Ret, arg:T)"),
     ("params", "parameter names on signatures (f(order,items))"),
     ("relations", "supers, implements, sealed permits, implementors"),
@@ -81,8 +82,8 @@ FEATURE_NAMES = frozenset(name for name, _ in FEATURES)
 # stamped: the shape of the codebase and its business constants, nothing else.
 # Classes, public and private method names, and public constants render; params,
 # return types, fields (properties), call chains, relations, decorators, throws,
-# markers, and the test/support indexes do not. Dropped calls still leave a
-# count marker (">N") on functions that make project calls.
+# markers, and the test/support indexes do not. Dropped calls leave the count
+# marker (">N") only when the separate `callcount` feature is selected.
 DEFAULT_FEATURES: frozenset[str] = frozenset({"constants", "private"})
 
 
