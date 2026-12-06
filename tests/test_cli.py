@@ -89,7 +89,9 @@ class CliBuildTest(unittest.TestCase):
             self.assertEqual(code, 0)
             content = hologram.embedded_digest(proj / "CLAUDE.md")
             self.assertIn("PricingEngine", content)
-            self.assertIn("> ", content)
+            # the minimal default keeps call counts, not chains
+            self.assertRegex(content, r">\d")
+            self.assertNotIn(" > ", content)
 
 
 @needs_java
@@ -780,7 +782,7 @@ class PrintCommandTest(unittest.TestCase):
             self.assertRegex(
                 out.getvalue().splitlines()[-1],
                 r"^· [\d,]+ LOC · input [\d,]+ · output [\d,]+ tokens"
-                r" · state \w{12}$")
+                r" · state \w{12}( · features [\w,]+)?$")
             after = sorted(p.relative_to(proj) for p in proj.rglob("*"))
             self.assertEqual(before, after)  # no CLAUDE.md created, nothing embedded
 
@@ -908,6 +910,24 @@ class FeatureSelectionCliTest(unittest.TestCase):
             "    def run(self):\n        return self._step()\n\n"
             "    def _step(self):\n        return 1\n")
         return root
+
+    def test_omitted_flag_keeps_the_minimal_default(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._proj(Path(tmp))
+            run_cli(["build", "--root", str(root), "--quiet"])
+            text = (root / "CLAUDE.md").read_text()
+            self.assertIn("· features constants,private", text)
+            self.assertIn("Service", text)            # class header
+            self.assertIn("run()", text)              # public method, no params/types
+            self.assertIn("- _step", text)            # private method inventory
+            self.assertIn("LIMIT=7", text)            # constant
+            self.assertRegex(text, r"run\(\) >\d")    # call count, not names
+            self.assertNotIn(" > ", text)
+            self.assertNotIn(":int", text)
+            # a rebuild without the option keeps the stamped default
+            run_cli(["build", "--root", str(root), "--quiet"])
+            self.assertIn("· features constants,private",
+                          (root / "CLAUDE.md").read_text())
 
     def test_selection_stamped_recalled_and_cleared(self):
         with tempfile.TemporaryDirectory() as tmp:

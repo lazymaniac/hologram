@@ -77,6 +77,14 @@ FEATURES: tuple[tuple[str, str], ...] = (
 )
 FEATURE_NAMES = frozenset(name for name, _ in FEATURES)
 
+# The CLI's default selection when no --features was ever given and nothing is
+# stamped: the shape of the codebase and its business constants, nothing else.
+# Classes, public and private method names, and public constants render; params,
+# return types, fields (properties), call chains, relations, decorators, throws,
+# markers, and the test/support indexes do not. Dropped calls still leave a
+# count marker (">N") on functions that make project calls.
+DEFAULT_FEATURES: frozenset[str] = frozenset({"constants", "private"})
+
 
 @dataclass
 class Symbol:

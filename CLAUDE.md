@@ -142,8 +142,13 @@ Consequences worth knowing before editing:
   and arguments; `types` carries the annotations) is the map's identity and is not
   selectable. `_legend_line` derives clauses from the rendered
   body precisely so a selection prunes the legend for free; keep it that way rather than
-  passing the selection in. `--features all` and an omitted flag are the same map and
-  stamp nothing; the empty selection stamps `none` because absent and empty differ.
+  passing the selection in. An omitted `--features` flag is **not** the full map:
+  it is `DEFAULT_FEATURES` in `symbols.py` (constants and private names — the
+  shape of the codebase plus its constants, no params/types/fields/calls) and it
+  stamps itself; with `calls` deselected, functions that make project calls carry
+  a `>N` count instead of callee names. `--features all` explicitly restores every
+  fact class and stamps nothing; the empty selection stamps `none` because absent
+  and empty differ.
 - **Language depth varies on purpose** — see the README table. Don't promise a language
   more than its extractor delivers.
 
@@ -219,27 +224,28 @@ Hologram project map: exact files, signatures, fields, and retained call paths. 
 
 ```
 # hologram ·.py
-· C/R/I{fields} · f(args):Ret > calls · -=private · ~N=lines · !E=throws · p{a,b}s=pas,pbs · +N=more
+· C/R/I · f(args) · >N=calls · -=private · p{a,b}s=pas,pbs
 hologram
  bootstrap
-  - _pyz_path,_tool_anchor,_venv_{python,has_grammars}
+  - _pyz_path,_tool_anchor,_venv_python,_missing_parser_langs,_venv_has_grammars,_bootstrap_or_die
  cli
-  main() !SystemExit > run_cli
-  run_cli(argv):int ~398 !SystemExit > context_targets,_state_hash,scan_files,_missing_parser_langs,_warn_if_large,_parse_features,_uninstall,_bootstrap_or_die,run_review,build_digest_with_stats,managed_context_cost,_pick_features,_install_hooks,_dead_hook_scripts,embed_digest,_contained_target,_resolve_target_restriction,_digest_{langs,targets,features},_revision_source_paths,embedded_digest,_digest_budget,_strip_block,_digest_state,run_review_data
+  main() >1
+  run_cli(...) >26
   = HOOK_NAMES
-  - _hook_python,_sh_dq,_tool_invocation,_managed_hook_line,_remove_managed_hook_lines,_feature_checklist,
-    _apply_feature_reply
+  - _hook_python,_sh_dq,_tool_invocation,_managed_hook_line,_dead_hook_scripts,_remove_managed_hook_lines,_install_hooks,
+    _strip_block,_uninstall,_warn_if_large,_contained_target,_resolve_target_restriction,_revision_source_paths,
+    _parse_features,_feature_checklist,_apply_feature_reply,_pick_features
  embed
-  context_targets(root):list[Path]
-  embed_digest(path,digest) > _embed_block,_block_span,_seed_content
-  embedded_digest(path):str > _block_span
-  managed_context_cost(digest,include_coaching):ManagedContextCost > estimate_tokens,ManagedContextCost,_embed_block
-  ManagedContextCost(R{{digest,wrapper,coaching,managed_block}_tokens})
+  context_targets(...)
+  embed_digest(...) >3
+  embedded_digest(...) >1
+  managed_context_cost(...) >3
+  ManagedContextCost(R)
   = CONTEXT_{FILES,DIRS}
-  - _target_candidates
+  - _embed_block,_block_span,_seed_content,_target_candidates
  extract
   __init__
-   extract_file(path,root,text):list[Symbol] !SystemExit > detect_language,has_parser,_grammar_pkgs
+   extract_file(...) >3
    = EXTRACTORS
   c_cpp
    - _c_{fn_declarator,params,param_names,field_names,call_entry,static,enum_symbol},_extract_c,_cpp_raises,_extract_cpp
@@ -274,66 +280,51 @@ hologram
    - _ts_{exported,params,param_names,return,call_entry,calls,decorators,param_bindings,class_bindings,param_bindings_one,local_bindings,fn_symbol,unwrap_hoc,fc_props,route_entries,top_level_arrows,aliases_and_reexports},
      _extract_{ts,tsx,sfc}
  gather
-  scan_files(root):list[Path] > detect_language,_git_env
-  - _generator_fingerprint,_new_state_hash,_digest_metadata_line,_framework_invoked
+  scan_files(...) >2
+  - _git_env,_generator_fingerprint,_new_state_hash,_gather,_state_hash,
+    _digest_{metadata_line,state,langs,features,budget,targets},_framework_invoked,_zero_usage_names
  render
-  build_digest(root,langs,targets,budget,features):str > _build_digest
-  build_digest_with_stats(root,langs,targets,budget,features):tuple[str,BudgetStats] > _build_digest
-  estimate_tokens(text):int
-  render_simple(root,symbols,files,state,zero_usage,langs,targets,file_tokens,detail,budget,loc,source_tokens,resolved,helpers,features,budget_{selection,catalog,retained}):str ~940 > _dominant_suffix,_target_descriptions,{_tree,_test_index}_lines,_legend_line,estimate_tokens,BudgetBundle,_resolved_project_calls,_bundle_estimated_chars,_corpus_size,_hoist_tree_keys,_test_support_ids,_is_production_symbol,_bundle_key,_essential_method,_localized,_decorator_notes,_factored_name_tokens,_private_lines,_is_test_case_method_symbol,_source_role,_shared_suffix,_is_{test_suite_symbol,classless_test_case_symbol,test_path},_strip_exc,_hoisted,_symbol_identity
-  summarize_budget(requested_budget,{full,selected,skeleton}_tokens,effective_detail,bundles,retained,selection_{trials,candidates},search_truncated,stop_reason):BudgetStats ~41 > BudgetStats
-  BudgetBundle(R{detail,category,key,estimated_chars,source_file,semantic_tier,distinct_file_fanin,reason})
-   name():str @property
-  BudgetStats(R{policy_version,requested_budget,{full,selected,skeleton}_tokens,effective_detail,utilization,fits,{retained,dropped}_categories,{retained,dropped}_bundles,selection_{trials,candidates},search_truncated,stop_reason,{retained,dropped}_reasons})
-   as_dict():dict[str,object]
+  build_digest(...) >1
+  build_digest_with_stats(...) >1
+  estimate_tokens(...)
+  render_simple(...) >28
+  summarize_budget(...) >1
+  BudgetBundle,BudgetStats(R)
+   BudgetBundle: name()
+   BudgetStats: as_dict()
   = KIND_LETTER
-  - _test_stem,_total_loc,_trim_local,_BudgetSelection,_decorator_bases,_is_test_fixture_symbol,_test_reference_counter,
-    _helper_class_ids
+  - _test_stem,_is_test_path,{_is_test_suite,_is_classless_test_case,_is_test_case_method,_is_production}_symbol,
+    _source_role,_tree_lines,{_shared,_dominant}_suffix,_hoisted,_hoist_tree_keys,_strip_exc,_corpus_size,_total_loc,
+    _symbol_identity,_target_descriptions,_trim_local,_localized,_raw_call_targets,_resolved_project_calls,
+    _BudgetSelection,_bundle_{key,estimated_chars},_essential_method,_decorator_notes,_factored_name_tokens,_private_lines,
+    _decorator_bases,_is_test_fixture_symbol,_test_reference_counter,_helper_class_ids,_test_{support_ids,index_lines},
+    _legend_line,_build_digest
  review
-  render_report(findings,rev):str
-  report_data(findings,rev):dict[str,object]
-  review_snapshots(old,new,old_digest,checks):list[Finding] ~199 > _prod_api,_raw_call_targets,_test_edges,_prod_callables,_zero_usage_names,_map_line_for,_describe,_finding,_key,_is_{test_path,production_symbol},_decorator_notes,_symbol_identity,_api_delta
-  run_review(root,rev,langs,checks):str > render_report,run_review_findings
-  run_review_data(root,rev,langs,checks):dict[str,object] > report_data,run_review_findings
-  run_review_findings(root,rev,langs,checks):list[Finding] !SystemExit > snapshot,review_snapshots,build_digest,_git_env
-  snapshot(root,langs):Snapshot > _gather,Snapshot
-  Finding(R{check,subject,detail,kind,path,_discriminator,id})
-   to_dict():dict[str,str | None]
-   - __post_init__
-  Snapshot(R{symbols,{file,usage}_tokens})
-  - _ApiAtom,_api_{atom,signature,values,atom_label},_sig_lines,_finding_order
+  render_report(...)
+  report_data(...)
+  review_snapshots(...) >14
+  run_review(...) >2
+  run_review_data(...) >2
+  run_review_findings(...) >4
+  snapshot(...) >2
+  Finding,Snapshot(R)
+   Finding: to_dict()
+   Finding - __post_init__
+  - _key,_symbol_identity,_finding,_prod_callables,_ApiAtom,_api_atom,_prod_api,_api_{signature,values,atom_label,delta},
+    _test_edges,_sig_lines,_map_line_for,_describe,_finding_order
  symbols
-  const_signature(name,value_text):str
-  detect_language(path):str | None
-  split_params(raw):list[str] > _split_top_commas,tight_type
-  strip_comments_and_strings(text):str
-  tight_annotation(text):str > tight_type
-  tight_type(t):str
-  Symbol(R{name,kind,file,line,signature,params,param_names,returns,visibility,container,lang,fields,calls,supers,permits,raises,bindings,decorators,size})
+  const_signature(...)
+  detect_language(...)
+  split_params(...) >2
+  strip_comments_and_strings(...)
+  tight_annotation(...) >1
+  tight_type(...)
+  Symbol(R)
   = LANG_EXTENSIONS,DENYLIST_DIRS,TYPE_KINDS,FEATURES,{ROUTE,MARKER,WIRED}_DECORATORS
-  - _parse_throws,_base_type,_heritage
+  - _parse_throws,_split_top_commas,_base_type,_heritage
  treesitter
-  has_parser(lang):bool
-  - _load_parser,_ast_{text,field,collect,calls},_body_lines
-? tests
- test_adaptive_budget
- test_bench
- test_budget_integrity
- test_cli
- test_extract_langs
- test_freshness_and_markers
- test_more_langs
- test_release_privacy
- test_review
- test_simple_mode
- test_stats_cli
- test_treesitter
-tools
- check_release_privacy: main(argv):int;audit_tree(root,terms):list[str];audit_artifact(path,terms):list[str] +1
- measure_tokens: main(argv):int
- run_tests: main(argv):int
-benchmark
- bench: main(argv):int;run_one(...);report(rows,anon):str +11
-· 19,933 LOC · input 223,264 · output 1,768 tokens · state 5e249e0941cd · budget 6000
+  has_parser(...)
+  - _load_parser,_grammar_pkgs,_ast_{text,field,collect,calls},_body_lines
+· 19,981 LOC · input 223,978 · output 1,169 tokens · state 59c6b34463f6 · features constants,private · budget 6000
 ```
 <!-- hologram:end -->

@@ -1004,15 +1004,15 @@ class FeatureSelectionTest(unittest.TestCase):
         self.assertIn("core", bare)
         self.assertIn("Engine", bare)
         # arity is structure and survives; the argument's name is a fact and does not
-        self.assertIn("quote(_)", bare)
+        self.assertIn("quote(...)", bare)
         self.assertNotIn("_audit", bare)
         self.assertNotIn("? tests", bare)
 
     def test_dropping_params_keeps_arity_and_loses_only_the_names(self):
-        """`_` is the placeholder the renderer already uses for an argument no
-        extractor could name, so a caller still learns how many to pass."""
+        """`(...)` is the elision form the renderer already uses elsewhere, so a
+        caller still learns the callable takes arguments."""
         without = self._render(frozenset(hologram.FEATURE_NAMES - {"params"}))
-        self.assertIn("quote(_):Quote", without)
+        self.assertIn("quote(...):Quote", without)
         self.assertNotIn("order", without)
         with_names = self._render(frozenset(hologram.FEATURE_NAMES))
         self.assertIn("quote(order):Quote", with_names)

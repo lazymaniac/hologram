@@ -20,7 +20,8 @@ from .gather import (_digest_budget, _digest_features, _digest_langs,
                      _digest_state, _digest_targets, _git_env,
                      _state_hash, scan_files)
 from .render import build_digest, build_digest_with_stats, estimate_tokens
-from .symbols import (DENYLIST_DIRS, FEATURE_NAMES, FEATURES, detect_language)
+from .symbols import (DEFAULT_FEATURES, DENYLIST_DIRS, FEATURE_NAMES, FEATURES,
+                      detect_language)
 
 
 # ---------------------------------------------------------------------------
@@ -327,7 +328,8 @@ def _revision_source_paths(root: Path, rev: str) -> list[Path]:
 
 def _parse_features(wanted: list[str]) -> frozenset[str] | None:
     """Resolve `--features` words to a selection. None means every feature —
-    the default map — so `all` and an omitted option agree."""
+    reachable only through the explicit `all` word, since an omitted option
+    now recalls DEFAULT_FEATURES rather than the full map."""
     names = {name.strip() for arg in wanted for name in arg.split(",")
              if name.strip()}
     if names == {"all"}:
@@ -387,7 +389,7 @@ def _pick_features(root: Path, *, langs: set[str] | None,
             "hologram: --interactive needs a terminal; pass "
             "--features <name,…> instead (names: "
             + ", ".join(name for name, _ in FEATURES) + ")")
-    selected = frozenset(FEATURE_NAMES if current is None else current)
+    selected = frozenset(DEFAULT_FEATURES if current is None else current)
     full_tokens = estimate_tokens(
         build_digest(root, langs=langs, targets=targets, budget=budget))
     print(f"Map content for {root} — the full map is ~{full_tokens:,} tokens.\n"
@@ -463,7 +465,9 @@ def run_cli(argv: list[str] | None = None) -> int:
             help="select which fact classes the map carries, repeatable or "
                  "comma-separated (" + ", ".join(name for name, _ in FEATURES)
                  + "). The package tree, type headers, and public signatures "
-                   "always render. Build/init record the selection; "
+                   "always render. Without this option the map keeps the "
+                   "minimal default: constants and private names only. "
+                   "Build/init record the selection; "
                    "--features all restores every one, --features none keeps "
                    "structure only")
 
@@ -641,6 +645,10 @@ def run_cli(argv: list[str] | None = None) -> int:
                 features = (frozenset() if stored_f == {"none"}
                             else frozenset(stored_f) & FEATURE_NAMES)
                 break
+        else:
+            # never chosen and nothing stamped: the minimal default map —
+            # classes, method names, and constants, no params/types/fields/calls
+            features = DEFAULT_FEATURES
     if target_names is not None:
         deselected = [t for t in targets
                       if str(t.relative_to(root)) not in target_names]
