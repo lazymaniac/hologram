@@ -1017,6 +1017,19 @@ class FeatureSelectionTest(unittest.TestCase):
         with_names = self._render(frozenset(hologram.FEATURE_NAMES))
         self.assertIn("quote(order):Quote", with_names)
 
+    def test_dropping_calls_leaves_a_count_only_with_callcount(self):
+        """With callee names gone, `>N` is a separate fact class: selected it
+        states how much a function leans on the project, deselected the
+        signatures stay clean."""
+        counted = self._render(frozenset(hologram.FEATURE_NAMES - {"calls"}))
+        self.assertNotIn("> _lookup", counted)
+        self.assertRegex(counted, r"quote\(order\):Quote.* >1")
+        self.assertIn(">N=calls", counted.splitlines()[1])  # legend states it
+        silent = self._render(
+            frozenset(hologram.FEATURE_NAMES - {"calls", "callcount"}))
+        self.assertNotRegex(silent, r"quote\(order\):Quote.* >\d")
+        self.assertNotIn(">N=calls", silent.splitlines()[1])
+
     def test_legend_never_promises_a_deselected_notation(self):
         without_fields = self._render(
             frozenset(hologram.FEATURE_NAMES - {"fields"}))

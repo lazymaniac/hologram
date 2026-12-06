@@ -146,7 +146,8 @@ Consequences worth knowing before editing:
   it is `DEFAULT_FEATURES` in `symbols.py` (constants and private names — the
   shape of the codebase plus its constants, no params/types/fields/calls) and it
   stamps itself; with `calls` deselected, functions that make project calls carry
-  a `>N` count instead of callee names. `--features all` explicitly restores every
+  a `>N` count instead of callee names — but only when the separate `callcount`
+  feature is selected. `--features all` explicitly restores every
   fact class and stamps nothing; the empty selection stamps `none` because absent
   and empty differ.
 - **Language depth varies on purpose** — see the README table. Don't promise a language
@@ -224,28 +225,28 @@ Hologram project map: exact files, signatures, fields, and retained call paths. 
 
 ```
 # hologram ·.py
-· C/R/I · f(args) · >N=calls · -=private · p{a,b}s=pas,pbs
+· C/R/I · f(args) · -=private · p{a,b}s=pas,pbs
 hologram
  bootstrap
   - _pyz_path,_tool_anchor,_venv_python,_missing_parser_langs,_venv_has_grammars,_bootstrap_or_die
  cli
-  main() >1
-  run_cli(...) >26
+  main()
+  run_cli(...)
   = HOOK_NAMES
   - _hook_python,_sh_dq,_tool_invocation,_managed_hook_line,_dead_hook_scripts,_remove_managed_hook_lines,_install_hooks,
     _strip_block,_uninstall,_warn_if_large,_contained_target,_resolve_target_restriction,_revision_source_paths,
     _parse_features,_feature_checklist,_apply_feature_reply,_pick_features
  embed
   context_targets(...)
-  embed_digest(...) >3
-  embedded_digest(...) >1
-  managed_context_cost(...) >3
+  embed_digest(...)
+  embedded_digest(...)
+  managed_context_cost(...)
   ManagedContextCost(R)
   = CONTEXT_{FILES,DIRS}
   - _embed_block,_block_span,_seed_content,_target_candidates
  extract
   __init__
-   extract_file(...) >3
+   extract_file(...)
    = EXTRACTORS
   c_cpp
    - _c_{fn_declarator,params,param_names,field_names,call_entry,static,enum_symbol},_extract_c,_cpp_raises,_extract_cpp
@@ -280,15 +281,15 @@ hologram
    - _ts_{exported,params,param_names,return,call_entry,calls,decorators,param_bindings,class_bindings,param_bindings_one,local_bindings,fn_symbol,unwrap_hoc,fc_props,route_entries,top_level_arrows,aliases_and_reexports},
      _extract_{ts,tsx,sfc}
  gather
-  scan_files(...) >2
+  scan_files(...)
   - _git_env,_generator_fingerprint,_new_state_hash,_gather,_state_hash,
     _digest_{metadata_line,state,langs,features,budget,targets},_framework_invoked,_zero_usage_names
  render
-  build_digest(...) >1
-  build_digest_with_stats(...) >1
+  build_digest(...)
+  build_digest_with_stats(...)
   estimate_tokens(...)
-  render_simple(...) >28
-  summarize_budget(...) >1
+  render_simple(...)
+  summarize_budget(...)
   BudgetBundle,BudgetStats(R)
    BudgetBundle: name()
    BudgetStats: as_dict()
@@ -302,11 +303,11 @@ hologram
  review
   render_report(...)
   report_data(...)
-  review_snapshots(...) >14
-  run_review(...) >2
-  run_review_data(...) >2
-  run_review_findings(...) >4
-  snapshot(...) >2
+  review_snapshots(...)
+  run_review(...)
+  run_review_data(...)
+  run_review_findings(...)
+  snapshot(...)
   Finding,Snapshot(R)
    Finding: to_dict()
    Finding - __post_init__
@@ -315,9 +316,9 @@ hologram
  symbols
   const_signature(...)
   detect_language(...)
-  split_params(...) >2
+  split_params(...)
   strip_comments_and_strings(...)
-  tight_annotation(...) >1
+  tight_annotation(...)
   tight_type(...)
   Symbol(R)
   = LANG_EXTENSIONS,DENYLIST_DIRS,TYPE_KINDS,FEATURES,{ROUTE,MARKER,WIRED}_DECORATORS
@@ -325,6 +326,6 @@ hologram
  treesitter
   has_parser(...)
   - _load_parser,_grammar_pkgs,_ast_{text,field,collect,calls},_body_lines
-· 19,981 LOC · input 223,978 · output 1,169 tokens · state 0027f73f2db7 · features constants,private · budget 6000
+· 20,013 LOC · input 224,436 · output 1,152 tokens · state c073fad93ff7 · features constants,private · budget 6000
 ```
 <!-- hologram:end -->

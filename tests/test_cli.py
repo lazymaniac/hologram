@@ -89,8 +89,8 @@ class CliBuildTest(unittest.TestCase):
             self.assertEqual(code, 0)
             content = hologram.embedded_digest(proj / "CLAUDE.md")
             self.assertIn("PricingEngine", content)
-            # the minimal default keeps call counts, not chains
-            self.assertRegex(content, r">\d")
+            # the minimal default keeps neither chains nor count markers
+            self.assertNotRegex(content, r"> ?\d")
             self.assertNotIn(" > ", content)
 
 
@@ -921,13 +921,30 @@ class FeatureSelectionCliTest(unittest.TestCase):
             self.assertIn("run()", text)              # public method, no params/types
             self.assertIn("- _step", text)            # private method inventory
             self.assertIn("LIMIT=7", text)            # constant
-            self.assertRegex(text, r"run\(\) >\d")    # call count, not names
+            self.assertNotRegex(text, r"run\(\) >\d")  # no count marker
             self.assertNotIn(" > ", text)
             self.assertNotIn(":int", text)
             # a rebuild without the option keeps the stamped default
             run_cli(["build", "--root", str(root), "--quiet"])
             self.assertIn("· features constants,private",
                           (root / "CLAUDE.md").read_text())
+
+    def test_callcount_marker_needs_the_feature(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._proj(Path(tmp))
+            run_cli(["build", "--root", str(root), "--quiet",
+                     "--features", "callcount"])
+            text = (root / "CLAUDE.md").read_text()
+            # calls deselected, count selected: the marker replaces the chain
+            self.assertRegex(text, r"run\(\) >\d")
+            self.assertNotIn(" > ", text)
+            self.assertIn(">N=calls", text)           # legend states it
+            # dropping callcount with it takes the marker away again
+            run_cli(["build", "--root", str(root), "--quiet",
+                     "--features", "calls"])
+            text = (root / "CLAUDE.md").read_text()
+            self.assertNotRegex(text, r"run\(\) >\d")
+            self.assertRegex(text, r"> _step")        # the chain is back
 
     def test_selection_stamped_recalled_and_cleared(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -156,12 +156,13 @@ A budget decides how much fits. `--features` decides what is eligible in the
 first place — useful when a fact class is noise for your repository rather than
 merely expensive. A build with no `--features` flag keeps the minimal default:
 classes, method names, and constants — no parameters, return types, fields,
-(call-named) chains, or test index. Dropped `calls` still leave a `>N`
-count marker on functions that make project calls.
+(call-named) chains, or test index. Dropped `calls` leave a `>N` count marker
+on functions that make project calls only when `callcount` is selected.
 
 | Feature | What it renders |
 |---|---|
 | `calls` | Call chains between project symbols (`sig > callee`) |
+| `callcount` | The `>N` count marker where `calls` was deselected |
 | `types` | Declared return and parameter types (`:Ret`, `arg:T`) |
 | `params` | Parameter names on signatures (`f(order,items)`) |
 | `relations` | Supers, implements, sealed permits, implementors |
