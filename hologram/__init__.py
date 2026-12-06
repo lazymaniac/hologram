@@ -23,9 +23,9 @@ from .gather import (_digest_features, _digest_state, _gather,
 from .render import (BudgetStats, _factored_name_tokens, _is_test_path,
                      _tree_lines, build_digest, build_digest_with_stats,
                      estimate_tokens, render_simple)
-from .symbols import (DENYLIST_DIRS, FEATURE_NAMES, FEATURES, LANG_EXTENSIONS,
-                      TYPE_KINDS, Symbol, detect_language, split_params,
-                      strip_comments_and_strings, tight_type)
+from .symbols import (DEFAULT_FEATURES, DENYLIST_DIRS, FEATURE_NAMES, FEATURES,
+                      LANG_EXTENSIONS, TYPE_KINDS, Symbol, detect_language,
+                      split_params, strip_comments_and_strings, tight_type)
 from .treesitter import (_GRAMMAR_MODULES, _PARSERS, USING_TREESITTER,
                          _grammar_pkgs, has_parser)
 

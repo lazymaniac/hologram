@@ -1182,6 +1182,9 @@ def _legend_line(text: str, has_priv: bool,
     signature = "f(args):Ret" if "):" in text else "f(args)"
     items = [first, f"{signature} > calls" if " > " in text
              else signature]  # skeleton maps carry no chains
+    if re.search(r" >\d", text):
+        # the call-count marker: names deselected, count retained
+        items.append(">N=calls")
     if has_priv:
         items.append("-=private")
     if has_helpers:
@@ -1232,9 +1235,11 @@ def render_simple(root: Path, symbols: list[Symbol], files: list[Path],
     caller — they MUST come from the same id()-keyed `symbols` list; when
     None they are computed here, so the function stays independently usable.
 
-    `features` selects which fact classes render at all (None = every one, the
-    default map). A deselected class is never cataloged as a budget bundle, so
-    the budget search cannot restore what the user asked not to see.
+    `features` selects which fact classes render at all (None = every one;
+    the CLI's no-flag default is DEFAULT_FEATURES, the minimal map). A
+    deselected class is never cataloged as a budget bundle, so the budget
+    search cannot restore what the user asked not to see. With `calls`
+    deselected, functions that make project calls carry a `>N` count instead.
 
     pkg
       Class(K{fields})
@@ -1690,11 +1695,11 @@ def render_simple(root: Path, symbols: list[Symbol], files: list[Path],
         typed = not plain and _on("types")
         shape = (sym.file, sym.container or "", sym.name, tuple(args))
         if not _on("params"):
-            # The callable and how many arguments it takes are the fact; what
-            # they are called is not.  `_` is the placeholder the renderer
-            # already emits for an argument no extractor could name, so arity
-            # survives without new notation.
-            args = ["_"] * len(args)
+            # The callable and whether it takes arguments is the fact; what
+            # they are called is not.  `(...)` is the form the renderer
+            # already uses for elided atoms: it says arguments exist without
+            # promising names or a count.  Zero arguments stay `()`.
+            args = ["..."] if args else []
         elif signature_shapes[shape] > 1 and typed:
             args = [f"{name}:{sym.params[index]}" if name != sym.params[index] else name
                     for index, name in enumerate(args)]
@@ -1799,6 +1804,13 @@ def render_simple(root: Path, symbols: list[Symbol], files: list[Path],
                     and not _essential_method(sym) and _on("usage")):
                 sig = f"{sig} ×0"
         kept = _selected_calls(sym)
+        # With callee names deselected, the count is the remaining fact: how
+        # much a function leans on the rest of the project. Functions without
+        # project calls carry no marker at all.
+        count = (f" >{len(resolved_calls[id(sym)])}"
+                 if not kept and not _on("calls")
+                 and sym.kind in ("fn", "method")
+                 and resolved_calls.get(id(sym)) else "")
         if sym.raises and not plain and _on("raises"):
             raise_names = _factored_name_tokens(
                 [_strip_exc(r) for r in sym.raises], dedupe=False)
@@ -1807,7 +1819,7 @@ def render_simple(root: Path, symbols: list[Symbol], files: list[Path],
             kept = [_norm(c, own) for c in kept]
             sig = _norm(sig, own)
         return (f"{sig} > {','.join(_factored_name_tokens(kept, dedupe=False))}"
-                if kept else sig)
+                if kept else sig + count)
 
     # Interface relations stated once, on the interface: `I ←Impl|Impl` replaces
     # each implementor's `: I` suffix (sealed permits already carry the list).
@@ -2037,10 +2049,10 @@ def render_simple(root: Path, symbols: list[Symbol], files: list[Path],
     if langs:
         meta_tail += f" · langs {','.join(sorted(langs))}"
     if features is not None and set(features) != FEATURE_NAMES:
-        # A full selection is the default, so it states no restriction: the
-        # common map's footer stays byte-identical to one built without the
-        # option at all. An empty selection is a real choice, not an absent
-        # one, so it stamps the word rather than an unreadable empty list.
+        # An explicit full selection states no restriction; every other
+        # selection — including the CLI's minimal default — is a real choice,
+        # so it stamps. An empty selection stamps the word rather than an
+        # unreadable empty list.
         meta_tail += f" · features {','.join(sorted(features)) or 'none'}"
     if targets:
         meta_tail += f" · targets {','.join(sorted(targets))}"

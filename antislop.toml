@@ -1,0 +1,104 @@
+# Local routing: Codex Sol 6.1 orchestrates; Codex Luna executes and reviews.
+schema_version = 4
+
+
+[policy]
+local_commits = true
+
+[providers.codex]
+binary = "codex"
+
+[providers.agy]
+binary = "agy"
+
+[providers.claude]
+binary = "claude"
+
+[providers.opencode]
+command = ["omlx", "launch", "opencode", "--model", "Qwen3.8-Flash-Next-Uncensored-oQ5e-mtp", "--"]
+
+# Profiles select the provider, optional model and reasoning effort.
+# Effort: low, medium, high, xhigh (availability depends on the selected model).
+[profiles.orchestrator]
+provider = "codex"
+model = "gpt-6.1-sol"
+effort = "low"
+
+[profiles.reasoning]
+provider = "codex"
+model = "gpt-6-luna"
+effort = "high"
+
+[profiles.execution]
+provider = "codex"
+model = "gpt-6-luna"
+effort = "high"
+
+[profiles.review]
+provider = "codex"
+model = "gpt-6-luna"
+effort = "high"
+
+# Every task kind has a dedicated reviewer assignment. Runtime creates separate
+# reviewer agents/sessions; a shared profile never means a shared reviewer agent.
+[routing.context]
+executor = "reasoning"
+reviewer = "review"
+[routing.requirements]
+executor = "reasoning"
+reviewer = "review"
+[routing.options]
+executor = "reasoning"
+reviewer = "review"
+[routing.planning]
+executor = "reasoning"
+reviewer = "review"
+[routing.architecture]
+executor = "reasoning"
+reviewer = "review"
+[routing.dependencies]
+executor = "reasoning"
+reviewer = "review"
+[routing.implementation]
+executor = "execution"
+reviewer = "review"
+[routing.refactoring]
+executor = "execution"
+reviewer = "review"
+[routing.static_analysis]
+executor = "execution"
+reviewer = "review"
+[routing.test_design]
+executor = "execution"
+reviewer = "review"
+[routing.testing]
+executor = "execution"
+reviewer = "review"
+[routing.security]
+executor = "reasoning"
+reviewer = "review"
+[routing.performance]
+executor = "reasoning"
+reviewer = "review"
+[routing.integration]
+executor = "execution"
+reviewer = "review"
+[routing.research]
+executor = "execution"
+reviewer = "review"
+[routing.writing]
+executor = "execution"
+reviewer = "review"
+[routing.analysis]
+executor = "reasoning"
+reviewer = "review"
+[routing.delivery]
+executor = "execution"
+reviewer = "review"
+
+[orchestrator]
+profile = "orchestrator"
+
+[routing.orchestration]
+executor = "orchestrator"
+reviewer = "review"

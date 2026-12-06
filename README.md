@@ -142,8 +142,9 @@ essentials are:
 - `--target AGENTS.md` selects context files; clear it with `--target all`.
 - `--budget 8000` sets an estimated digest-token target; clear it with
   `--budget 0`.
-- `--features calls,tests` selects which fact classes the map carries; clear it
-  with `--features all`.
+- `--features calls,tests` selects which fact classes the map carries; without
+  it the map keeps the minimal default (`constants,private`), and
+  `--features all` restores every class.
 
 Other useful options include `--warn-tokens N`, `review --brief K`,
 `review --quiet-if-clean`, and `uninstall --keep-blocks`. Run
@@ -153,7 +154,10 @@ Other useful options include `--warn-tokens N`, `review --brief K`,
 
 A budget decides how much fits. `--features` decides what is eligible in the
 first place — useful when a fact class is noise for your repository rather than
-merely expensive.
+merely expensive. A build with no `--features` flag keeps the minimal default:
+classes, method names, and constants — no parameters, return types, fields,
+(call-named) chains, or test index. Dropped `calls` still leave a `>N`
+count marker on functions that make project calls.
 
 | Feature | What it renders |
 |---|---|
