@@ -12,7 +12,12 @@ Contract (frozen — see README.md for the rationale and reproduction commands):
   raises; silence is never a measurement.
 * ``CORPORA`` maps label -> root for the five fixture corpora (fixture roots
   passed directly, since ``fixtures``/``testdata`` are denylisted by the scan)
-  plus ``self`` for the repo root.
+  plus ``self`` for the repo root, plus the three real-world corpora pinned in
+  ``corpora.json`` (``spring-ai-examples``, ``kafka-streams-examples``,
+  ``angular-app``), resolved as ``<corpora_root>/<label>`` where
+  ``corpora_root`` is the ``SEMANTIC_RESEARCH_CORPORA`` env var (default
+  ``~/workspace/semantic-research-corpora``). A missing real-corpus root is
+  skipped with a stderr note: no label, no row, no crash.
 * ``PROFILES``: ``default`` = ``hologram.DEFAULT_FEATURES``,
   ``all`` = ``frozenset(hologram.FEATURE_NAMES)``.
 * ``ctx`` is a frozen dataclass (root/files/symbols/file_tokens/usage_tokens)
@@ -32,6 +37,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -57,17 +63,61 @@ from facts import render_snippet, sort_facts  # noqa: E402
 #: prototype is finished. No dynamic discovery, ever.
 PROTOTYPES: tuple = ()
 
-#: label -> corpus root. Fixture corpora pass their fixture root directly
-#: ('fixtures' and 'testdata' are in DENYLIST_DIRS, so a scan from above would
-#: skip them); 'self' is the repo root.
-CORPORA: dict[str, Path] = {
-    "javamini": _REPO_ROOT / "tests" / "fixtures" / "javamini",
-    "pymini": _REPO_ROOT / "tests" / "fixtures" / "pymini",
-    "tsmini": _REPO_ROOT / "tests" / "fixtures" / "tsmini",
-    "webmini": _REPO_ROOT / "tests" / "fixtures" / "webmini",
-    "polyglot": _REPO_ROOT / "tests" / "fixtures" / "polyglot",
-    "self": _REPO_ROOT,
-}
+#: Env var naming the root directory that holds the pinned real-world corpus
+#: copies (pins and acquisition commands: ``corpora.json``). The copies live
+#: read-only OUTSIDE this checkout; the harness never writes to them.
+CORPORA_ENV_VAR = "SEMANTIC_RESEARCH_CORPORA"
+_DEFAULT_CORPORA_ROOT = Path("~/workspace/semantic-research-corpora").expanduser()
+
+#: The real-world corpora pinned in ``corpora.json``, resolved as
+#: ``<corpora_root>/<label>``. Declaring them here (not in corpora.json) keeps
+#: the committed harness independent of any one machine's layout; rows carry
+#: labels only, so output bytes never depend on where the corpora exist.
+REAL_CORPORA_LABELS: tuple[str, ...] = (
+    "spring-ai-examples",
+    "kafka-streams-examples",
+    "angular-app",
+)
+
+
+def corpora_root() -> Path:
+    """The real-corpora root: ``$SEMANTIC_RESEARCH_CORPORA`` when set and
+    non-blank, else the default ``~/workspace/semantic-research-corpora``."""
+    env = os.environ.get(CORPORA_ENV_VAR, "").strip()
+    return Path(env).expanduser() if env else _DEFAULT_CORPORA_ROOT
+
+
+def resolve_corpora(root: Path | None = None) -> dict[str, Path]:
+    """Full label -> root map, rebuilt on demand.
+
+    Fixture corpora pass their fixture root directly ('fixtures' and
+    'testdata' are in DENYLIST_DIRS, so a scan from above would skip them);
+    'self' is the repo root. Each ``REAL_CORPORA_LABELS`` entry resolves to
+    ``<root>/<label>`` (``root`` defaults to ``corpora_root()``); a missing
+    root is skipped with a stderr note — it produces no label, hence no row,
+    hence no crash.
+    """
+    corpora: dict[str, Path] = {
+        "javamini": _REPO_ROOT / "tests" / "fixtures" / "javamini",
+        "pymini": _REPO_ROOT / "tests" / "fixtures" / "pymini",
+        "tsmini": _REPO_ROOT / "tests" / "fixtures" / "tsmini",
+        "webmini": _REPO_ROOT / "tests" / "fixtures" / "webmini",
+        "polyglot": _REPO_ROOT / "tests" / "fixtures" / "polyglot",
+        "self": _REPO_ROOT,
+    }
+    base = corpora_root() if root is None else root
+    for label in REAL_CORPORA_LABELS:
+        path = base / label
+        if path.is_dir():
+            corpora[label] = path
+        else:
+            print(f"harness: skipping corpus '{label}': {path} not found",
+                  file=sys.stderr)
+    return corpora
+
+
+#: label -> corpus root (see ``resolve_corpora``).
+CORPORA: dict[str, Path] = resolve_corpora()
 
 #: profile name -> feature selection, as constants.
 PROFILES: Mapping[str, frozenset] = {
