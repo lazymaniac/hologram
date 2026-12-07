@@ -131,7 +131,14 @@ class CorporaResolutionTest(unittest.TestCase):
                                   capture_output=True, cwd=str(REPO_ROOT),
                                   env=env)
             self.assertEqual(proc.returncode, 0, proc.stderr.decode())
-            self.assertEqual(proc.stdout, b"[]\n")
+            # Stdout stays pure JSON; with the corpora root absent, the
+            # registered prototypes may still produce rows for the fixture
+            # corpora, but never for a missing real-corpus label.
+            rows = json.loads(proc.stdout.decode())
+            self.assertIsInstance(rows, list)
+            for row in rows:
+                self.assertNotIn(row["corpus"],
+                                 harness.REAL_CORPORA_LABELS)
             err = proc.stderr.decode()
             self.assertNotIn("Traceback", err)
             for label in harness.REAL_CORPORA_LABELS:

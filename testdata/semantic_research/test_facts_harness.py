@@ -94,10 +94,14 @@ class TestFactSchema(unittest.TestCase):
         self.assertEqual(facts.count_tokens("abcd"), 1)
         self.assertEqual(facts.count_tokens("abcde"), 2)
 
-    def test_empty_registry_run_emits_valid_json(self):
+    def test_run_emits_valid_json_and_empty_registry_still_yields_empty(self):
         proc = _run_harness()
         self.assertEqual(proc.returncode, 0, proc.stderr.decode())
-        self.assertEqual(json.loads(proc.stdout.decode()), [])
+        rows = json.loads(proc.stdout.decode())
+        self.assertIsInstance(rows, list)  # stdout stays pure JSON
+        # An explicitly empty registry is still the empty grid — the CLI's
+        # output is non-empty only because prototypes are registered now.
+        self.assertEqual(harness.build_rows(prototypes=[]), [])
 
 
 class TestHarnessRows(unittest.TestCase):
@@ -150,9 +154,12 @@ class TestHarnessRows(unittest.TestCase):
         with self.assertRaises(harness.PrototypeError):
             harness.build_rows(prototypes=[object()])
 
-    def test_shipped_registry_is_empty_and_empty_grid_is_empty(self):
-        self.assertEqual(harness.PROTOTYPES, ())
-        self.assertEqual(harness.build_rows(), [])
+    def test_shipped_registry_lists_the_finished_prototypes(self):
+        # Registration is explicit: the shipped registry carries exactly the
+        # two finished prototypes (t2), each exposing name + collect_facts.
+        self.assertEqual(
+            tuple(getattr(p, "name", None) for p in harness.PROTOTYPES),
+            ("domain-vocabulary", "manifest-entrypoints"))
 
 
 class TestDeterminism(unittest.TestCase):

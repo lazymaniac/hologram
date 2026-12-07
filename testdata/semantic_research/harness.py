@@ -3,13 +3,15 @@
 
 Contract (frozen — see README.md for the rationale and reproduction commands):
 
-* ``PROTOTYPES`` is an explicit tuple that starts empty. A prototype registers
-  only when it is finished: it must be an object exposing ``name`` (str) and
+* ``PROTOTYPES`` is an explicit tuple. A prototype registers only when it is
+  finished: it must be an object exposing ``name`` (str) and
   ``collect_facts(ctx) -> iterable`` returning facts in the facts.py schema
   (the harness materializes the return value with ``list(...)``, so generators
   and other one-shot iterables measure the full grid).
   There is no dynamic discovery — a missing entry raises, a half-built entry
-  raises; silence is never a measurement.
+  raises; silence is never a measurement. Registered now: the domain-vocabulary
+  and manifest-entrypoints prototypes (``proto_vocabulary``/``proto_manifest``;
+  they import only facts, stdlib, and hologram — never the harness).
 * ``CORPORA`` maps label -> root for the five fixture corpora (fixture roots
   passed directly, since ``fixtures``/``testdata`` are denylisted by the scan)
   plus ``self`` for the repo root, plus the three real-world corpora pinned in
@@ -59,9 +61,15 @@ from facts import render_snippet, sort_facts  # noqa: E402
 # Frozen registries
 # --------------------------------------------------------------------------
 
-#: Explicit prototype registry. Starts empty; entries are added only when a
-#: prototype is finished. No dynamic discovery, ever.
-PROTOTYPES: tuple = ()
+import proto_manifest  # noqa: E402
+import proto_vocabulary  # noqa: E402
+
+#: Explicit prototype registry. Entries are added only when a prototype is
+#: finished. No dynamic discovery, ever.
+PROTOTYPES: tuple = (
+    proto_vocabulary.PROTOTYPE,
+    proto_manifest.PROTOTYPE,
+)
 
 #: Env var naming the root directory that holds the pinned real-world corpus
 #: copies (pins and acquisition commands: ``corpora.json``). The copies live
