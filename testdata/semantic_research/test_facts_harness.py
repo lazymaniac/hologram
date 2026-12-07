@@ -99,8 +99,11 @@ class TestFactSchema(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr.decode())
         rows = json.loads(proc.stdout.decode())
         self.assertIsInstance(rows, list)  # stdout stays pure JSON
-        # An explicitly empty registry is still the empty grid — the CLI's
-        # output is non-empty only because prototypes are registered now.
+        # Rows carry exactly the 9-key schema even with prototypes
+        # registered; an explicitly empty registry is still the empty grid —
+        # the CLI's output is non-empty only because entries exist.
+        for row in rows:
+            self.assertEqual(set(row), set(harness.ROW_KEYS))
         self.assertEqual(harness.build_rows(prototypes=[]), [])
 
 
@@ -156,10 +159,12 @@ class TestHarnessRows(unittest.TestCase):
 
     def test_shipped_registry_lists_the_finished_prototypes(self):
         # Registration is explicit: the shipped registry carries exactly the
-        # two finished prototypes (t2), each exposing name + collect_facts.
+        # finished prototypes — t2's domain-vocabulary/manifest-entrypoints
+        # and t3's docstrings/flows — each exposing name + collect_facts.
         self.assertEqual(
             tuple(getattr(p, "name", None) for p in harness.PROTOTYPES),
-            ("domain-vocabulary", "manifest-entrypoints"))
+            ("domain-vocabulary", "manifest-entrypoints", "docstrings",
+             "flows"))
 
 
 class TestDeterminism(unittest.TestCase):

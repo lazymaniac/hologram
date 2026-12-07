@@ -10,8 +10,10 @@ Contract (frozen — see README.md for the rationale and reproduction commands):
   and other one-shot iterables measure the full grid).
   There is no dynamic discovery — a missing entry raises, a half-built entry
   raises; silence is never a measurement. Registered now: the domain-vocabulary
-  and manifest-entrypoints prototypes (``proto_vocabulary``/``proto_manifest``;
-  they import only facts, stdlib, and hologram — never the harness).
+  and manifest-entrypoints prototypes (``proto_vocabulary``/``proto_manifest``)
+  and the docstring-mining and CFG-lite-flows prototypes
+  (``proto_docstrings``/``proto_flows``); they import only facts, stdlib, and
+  hologram — never the harness.
 * ``CORPORA`` maps label -> root for the five fixture corpora (fixture roots
   passed directly, since ``fixtures``/``testdata`` are denylisted by the scan)
   plus ``self`` for the repo root, plus the three real-world corpora pinned in
@@ -61,6 +63,8 @@ from facts import render_snippet, sort_facts  # noqa: E402
 # Frozen registries
 # --------------------------------------------------------------------------
 
+import proto_docstrings  # noqa: E402
+import proto_flows  # noqa: E402
 import proto_manifest  # noqa: E402
 import proto_vocabulary  # noqa: E402
 
@@ -69,6 +73,8 @@ import proto_vocabulary  # noqa: E402
 PROTOTYPES: tuple = (
     proto_vocabulary.PROTOTYPE,
     proto_manifest.PROTOTYPE,
+    proto_docstrings.PROTO,
+    proto_flows.PROTO,
 )
 
 #: Env var naming the root directory that holds the pinned real-world corpus

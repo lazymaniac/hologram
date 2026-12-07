@@ -25,8 +25,21 @@ copy lives beside this harness; nothing here is imported by `hologram/`,
   and the measurement CLI.
 - `corpora.json` — pins and exact acquisition commands for the real-world
   corpora, plus baseline est-token sizes. No timestamps.
-- `test_facts_harness.py`, `test_invariants.py`, `test_corpora.py` — the
-  suites below.
+- `proto_docstrings.py` — t3 prototype `docstrings`: first-sentence
+  doc-comment facts. Re-reads file text (comments are stripped upstream),
+  Python via stdlib `ast`, other languages via tree-sitter comment nodes
+  gated by `hologram.has_parser` (grammar-less interpreter → zero
+  non-Python facts, never a crash). License/author headers are stripped by a
+  documented rule.
+- `proto_flows.py` — t3 prototype `flows`: CFG-lite entry→handler→
+  repository chains from `ctx.symbols` calls/bindings plus the decorator
+  allowlists; one compact chain fact per entrypoint. Also emits measured
+  `flow-coverage` facts for decorator-less string-path route registries and
+  exposes `language_dead_notes(ctx)` (computed notes for the report's
+  failure-cases section: dynamic narrow-scanner languages lack type
+  bindings, so receiver resolution is unavailable there).
+- `test_facts_harness.py`, `test_invariants.py`, `test_corpora.py`,
+  `test_proto_docstrings_flows.py` — the suites below.
 
 ## Frozen measurement contract
 
@@ -112,8 +125,11 @@ git status --porcelain                                            # only testdat
 ```
 
 The harness runs unchanged with or without `$SEMANTIC_RESEARCH_CORPORA`:
-absent corpus roots print a stderr skip note and produce no rows (the
-registry is empty today, so stdout is `[]` either way).
+absent corpus roots print a stderr skip note and produce no rows for their
+labels. The registry is no longer empty (t2 registers
+`domain-vocabulary`/`manifest-entrypoints`; t3 registers `docstrings` and
+`flows`), so stdout carries rows over the fixture corpora either way; the
+real-corpus rows appear only where the root exists.
 
 ## Estimator convention
 
