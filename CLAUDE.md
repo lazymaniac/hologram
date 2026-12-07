@@ -326,6 +326,6 @@ hologram
  treesitter
   has_parser(...)
   - _load_parser,_grammar_pkgs,_ast_{text,field,collect,calls},_body_lines
-· 20,013 LOC · input 224,436 · output 1,152 tokens · state c073fad93ff7 · features constants,private · budget 6000
+· 20,013 LOC · input 224,436 · output 1,152 tokens · state 939ca162b28d · features constants,private · budget 6000
 ```
 <!-- hologram:end -->

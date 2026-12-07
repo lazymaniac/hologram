@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-07
+
+Theme: the count marker belongs to the feature that pays for it.
+
+### Fixed
+
+- **The `>N` count marker is now a selectable fact class.** The minimal
+  default profile rendered call-count markers on callers whose chains were
+  deselected, re-introducing call information into the thinnest map. A new
+  `callcount` feature gates it: the default (`constants,private`) and
+  `--features none` stay clean, while `callcount` — selected by
+  `--features all` or named explicitly — restores the marker. The legend
+  clause still derives from the rendered body.
+
 ## [0.18.0] - 2026-12-06
 
 Theme: the default map is the shape of the code, nothing more.
