@@ -2,7 +2,8 @@
 
 * ``git status --porcelain -uall`` paths must be a subset of the allowlist:
   the two pre-existing environment-owned modifications (`` M CLAUDE.md``,
-  `` M antislop.toml``) plus new files under ``testdata/semantic_research/``.
+  `` M antislop.toml``), new files under ``testdata/semantic_research/``, and
+  the t5 research deliverable ``docs/semantic-extraction-research.md``.
 * ``scan_files(repo_root)`` must contain no path with a ``testdata`` or
   ``docs`` parent part (denylist behavior must keep holding).
 * The sha256 of ``git diff -- CLAUDE.md`` must equal the baseline recorded in
@@ -29,6 +30,9 @@ from hologram.gather import scan_files  # noqa: E402
 
 ALLOWED_EXACT_LINES = {" M CLAUDE.md", " M antislop.toml"}
 ALLOWED_PATH_PREFIX = "testdata/semantic_research/"
+# t5 deliverable: the research report is the one path allowed outside
+# testdata/ (docs/ is denylisted by the scan, so the tree stays invisible).
+ALLOWED_EXTRA_PATHS = {"docs/semantic-extraction-research.md"}
 
 
 class TestGitStatusAllowlist(unittest.TestCase):
@@ -44,10 +48,12 @@ class TestGitStatusAllowlist(unittest.TestCase):
             path = line[3:]  # strip the two-character status column
             self.assertTrue(
                 path.startswith(ALLOWED_PATH_PREFIX)
-                or path.rstrip("/").startswith(ALLOWED_PATH_PREFIX),
+                or path.rstrip("/").startswith(ALLOWED_PATH_PREFIX)
+                or path in ALLOWED_EXTRA_PATHS,
                 f"unexpected dirty path {path!r} (line {line!r}); only the "
-                f"two pre-existing environment files and "
-                f"testdata/semantic_research/** are allowed")
+                f"two pre-existing environment files, "
+                f"testdata/semantic_research/** and "
+                f"{sorted(ALLOWED_EXTRA_PATHS)} are allowed")
 
 
 class TestScanFilesDenylist(unittest.TestCase):
