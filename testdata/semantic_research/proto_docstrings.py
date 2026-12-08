@@ -154,9 +154,9 @@ def _py_facts(rel: str, text: str) -> list[dict]:
     except SyntaxError:
         return []
     out: list[dict] = []
-    if ast.get_docstring(tree, clean=True):
-        out.extend(_emit(_paragraph(ast.get_docstring(tree, clean=True)),
-                         rel, 1))
+    module_doc = ast.get_docstring(tree, clean=True)
+    if module_doc:
+        out.extend(_emit(_paragraph(module_doc), rel, 1))
     for node in ast.walk(tree):
         if not isinstance(node, (ast.ClassDef, ast.FunctionDef,
                                  ast.AsyncFunctionDef)):

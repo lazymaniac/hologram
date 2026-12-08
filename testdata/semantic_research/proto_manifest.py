@@ -64,8 +64,6 @@ MANIFEST_PATHS: dict[str, tuple[str, ...]] = {
 ENTRYPOINT_KIND = "entrypoint"
 MAKE_TARGET_KIND = "make-target"
 
-_FIXTURE_ROOT = _REPO_ROOT / "tests" / "fixtures"
-
 # --- Makefile scanner ------------------------------------------------------
 
 #: ``define NAME`` opens a template body; ``endef`` closes it. Anything
@@ -178,14 +176,13 @@ _READERS = {
 
 def corpus_label(root: Path) -> str:
     """The corpus label for a root, computed by path arithmetic alone (the
-    prototype never imports the harness). ``self`` is the repo root;
-    fixture corpora live under ``tests/fixtures/<label>``; real corpora are
-    keyed by their directory name, matching ``harness.CORPORA`` labels."""
+    prototype never imports the harness). ``self`` is the repo root; every
+    other corpus — fixtures (``tests/fixtures/<label>``) and real-world
+    copies alike — is keyed by its directory name, matching the
+    ``harness.CORPORA`` labels."""
     root = Path(root)
     if root == _REPO_ROOT:
         return "self"
-    if root.parent == _FIXTURE_ROOT:
-        return root.name
     return root.name
 
 
