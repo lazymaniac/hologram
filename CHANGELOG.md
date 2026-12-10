@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-10
+
+### Changed
+
+- Dotted names can share a brace group with their base name. For example,
+  `PricingEngine{,.quote}` expands to `PricingEngine,PricingEngine.quote`.
+- Consecutive sibling test files can share a brace group such as
+  `test_{alpha,beta}`. Files with named helpers or fixtures keep their own
+  lines. Both forms preserve order and only apply when they save space.
+
 ## [0.19.0] - 2026-12-07
 
 Theme: the count marker belongs to the feature that pays for it.
