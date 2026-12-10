@@ -298,8 +298,8 @@ hologram
     _source_role,_tree_lines,{_shared,_dominant}_suffix,_hoisted,_hoist_tree_keys,_strip_exc,_corpus_size,_total_loc,
     _symbol_identity,_target_descriptions,_trim_local,_localized,_raw_call_targets,_resolved_project_calls,
     _BudgetSelection,_bundle_{key,estimated_chars},_essential_method,_decorator_notes,_factored_name_tokens,_private_lines,
-    _decorator_bases,_is_test_fixture_symbol,_test_reference_counter,_helper_class_ids,_test_{support_ids,index_lines},
-    _legend_line,_build_digest
+    _decorator_bases,_is_test_fixture_symbol,_test_reference_counter,{_helper_class,_test_support}_ids,
+    _group_sibling_landmarks,_test_index_lines,_legend_line,_build_digest
  review
   render_report(...)
   report_data(...)
@@ -326,6 +326,6 @@ hologram
  treesitter
   has_parser(...)
   - _load_parser,_grammar_pkgs,_ast_{text,field,collect,calls},_body_lines
-· 20,013 LOC · input 224,436 · output 1,152 tokens · state 939ca162b28d · features constants,private · budget 6000
+· 20,391 LOC · input 228,608 · output 1,159 tokens · state 8b0c4b0a56f4 · features constants,private · budget 6000
 ```
 <!-- hologram:end -->

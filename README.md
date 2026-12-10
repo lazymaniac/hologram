@@ -70,7 +70,9 @@ notation. Section-specific layout such as `? tests` is described below. The
 essentials are:
 
 - The tree mirrors the repository and names exact source files. Similar files
-  may be grouped losslessly with braces.
+  may be grouped losslessly with braces. Expand each entry in place.
+  An empty entry in `PricingEngine{,.quote}` gives `PricingEngine`, and the
+  second entry gives `PricingEngine.quote`.
 - A title line such as `# hologram ·.py` declares the extension the map would
   otherwise repeat on every leaf: a bare leaf carries it, and a leaf that states
   an extension has exactly the one it states. Grouped landmarks
@@ -109,7 +111,8 @@ essentials are:
   placeholder the map already uses for an argument no extractor could name.
 - `? tests` uses the same path-compressed tree as the source section and
   retains a compact, reconstructable landmark for every detected test file, so
-  an agent can see where coverage lives before adding more. It names files, not
+  an agent can see where coverage lives before adding more. Sibling files can
+  share a brace group such as `test_{alpha,beta}`. It names files, not
   cases: case names were the most expensive thing in the map — a third of it on
   a large corpus — for a fact that is read in the file the landmark points at.
   `*` marks reusable test support: helper classes, declared fixtures, and helper

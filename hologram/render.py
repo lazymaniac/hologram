@@ -880,6 +880,9 @@ def _factored_name_tokens(names: list[str], *, dedupe: bool = True) -> list[str]
     (`{a,b}s`=as,bs) when bytes strictly shrink. Only contiguous runs factor,
     so parameters, fields, enum values, and calls retain order. Marked and
     unmarked names never mix; a shared ×0 marker stays outside the expansion.
+    A dotted extension joins its base name with an empty middle
+    (`X{,.m}`=X,X.m); every middle expands by concatenation at the brace
+    position, so the original fact text is reconstructible byte-for-byte.
     ``dedupe=False`` additionally preserves repeated sequence elements."""
     ordered = list(dict.fromkeys(names)) if dedupe else list(names)
 
@@ -887,9 +890,11 @@ def _factored_name_tokens(names: list[str], *, dedupe: bool = True) -> list[str]
         return ((value.removesuffix("×0"), "×0")
                 if value.endswith("×0") else (value, ""))
 
+    name_parts = [parts(value) for value in ordered]
+    exact_indexes: dict[tuple[str, str], list[int]] = {}
     candidate_indexes: dict[tuple[str, str, str], list[int]] = {}
-    for index, value in enumerate(ordered):
-        base, marker = parts(value)
+    for index, (base, marker) in enumerate(name_parts):
+        exact_indexes.setdefault((base, marker), []).append(index)
         for pos, char in enumerate(base):
             prefix = base[:pos + 1]
             if (char in _PRIVATE_SEPARATORS
@@ -904,8 +909,20 @@ def _factored_name_tokens(names: list[str], *, dedupe: bool = True) -> list[str]
                     candidate_indexes.setdefault(
                         ("", suffix, marker), []).append(index)
 
-    choices: list[tuple[int, int, int, str, str, str, tuple[int, ...], str]] = []
+    candidates = [(prefix, suffix, marker, indexes, False)
+                  for (prefix, suffix, marker), indexes in candidate_indexes.items()]
     for (prefix, suffix, marker), indexes in candidate_indexes.items():
+        if suffix or not prefix.endswith("."):
+            continue
+        base = prefix[:-1]
+        exact = exact_indexes.get((base, marker))
+        if exact:
+            extensions = [index for index in indexes
+                          if re.fullmatch(r"[\w$-]+", name_parts[index][0][len(prefix):])]
+            candidates.append((base, suffix, marker, sorted(exact + extensions), True))
+
+    choices: list[tuple[int, int, int, str, str, str, tuple[int, ...], str, bool]] = []
+    for prefix, suffix, marker, indexes, dotted in candidates:
         # Split matching names into original-order contiguous runs. Removing a
         # name between two matches and grouping across the gap would reorder a
         # call chain or signature.
@@ -920,31 +937,48 @@ def _factored_name_tokens(names: list[str], *, dedupe: bool = True) -> list[str]
                 continue
             middles = []
             for index in run:
-                base, _ = parts(ordered[index])
+                base, _ = name_parts[index]
                 end = len(base) - len(suffix) if suffix else len(base)
                 middles.append(base[len(prefix):end])
             # Keep expansion readable: factor one identifier segment, not a
             # bag of already-qualified paths such as `Sample.{a:X,B.y}`.
-            if not all(re.fullmatch(r"[\w$-]+", middle) for middle in middles):
+            # Dotted runs were checked above and must include a bare base.
+            if dotted and "" not in middles:
+                continue
+            if not dotted and not all(re.fullmatch(r"[\w$-]+", middle) for middle in middles):
                 continue
             compact = prefix + "{" + ",".join(middles) + "}" + suffix + marker
             plain = ",".join(ordered[index] for index in run)
             saving = len(plain.encode()) - len(compact.encode())
             if saving > 0:
                 choices.append((saving, len(prefix) + len(suffix), run[0],
-                                prefix, suffix, marker, tuple(run), compact))
+                                prefix, suffix, marker, tuple(run), compact, dotted))
 
-    claimed: set[int] = set()
-    replacements: dict[int, str] = {}
-    for _, _, first, prefix, suffix, marker, run, compact in sorted(
-            choices,
-            key=lambda item: (-item[0], -item[1], item[2], item[3],
-                              item[4], item[5])):
-        if any(index in claimed for index in run):
-            continue
-        claimed.update(run)
-        replacements[first] = compact
-    return [replacements[index] if index in replacements else value
+    choices.sort(key=lambda item: (-item[0], -item[1], item[2], item[3],
+                                   item[4], item[5]))
+
+    def select(include_dotted: bool) -> tuple[set[int], dict[int, str], int, bool]:
+        claimed: set[int] = set()
+        replacements: dict[int, str] = {}
+        saved = 0
+        used_dotted = False
+        for saving, _, first, _, _, _, run, compact, dotted in choices:
+            if (dotted and not include_dotted) or any(index in claimed for index in run):
+                continue
+            claimed.update(run)
+            replacements[first] = compact
+            saved += saving
+            used_dotted |= dotted
+        return claimed, replacements, saved, used_dotted
+
+    claimed, replacements, saved, used_dotted = select(include_dotted=True)
+    if used_dotted:
+        # A dotted group can displace two smaller groups that saved more together.
+        original_claimed, original_replacements, original_saved, _ = select(
+            include_dotted=False)
+        if original_saved >= saved:
+            claimed, replacements = original_claimed, original_replacements
+    return [replacements.get(index, value)
             for index, value in enumerate(ordered)
             if index not in claimed or index in replacements]
 
@@ -1086,8 +1120,25 @@ def _test_support_ids(symbols: list[Symbol],
     return ids
 
 
-# Wrapped case names sit one level inside their file landmark: enough to read
-# as continuation, never as a sibling file.
+def _group_sibling_landmarks(leaves: list[str]) -> list[str]:
+    """Group consecutive sibling files, keeping annotated leaves on their own lines."""
+    out: list[str] = []
+    run: list[str] = []
+
+    def flush() -> None:
+        out.extend(_factored_name_tokens(run, dedupe=False) if len(run) > 1 else run)
+        run.clear()
+
+    for leaf in leaves:
+        if any(char in leaf for char in ":,{}"):
+            flush()
+            out.append(leaf)
+        else:
+            run.append(leaf)
+    flush()
+    return out
+
+
 def _test_index_lines(files: list[Path], symbols: list[Symbol], root: Path,
                       resolved_calls=None,
                       helper_ids: dict[int, bool] | None = None,
@@ -1151,8 +1202,10 @@ def _test_index_lines(files: list[Path], symbols: list[Symbol], root: Path,
                          if helper_names else "")
         payload_by_dir.setdefault("" if directory == "." else directory,
                                   []).append(leaf + helper_suffix)
+    landmarks = {directory: _group_sibling_landmarks(leaves)
+                 for directory, leaves in payload_by_dir.items()}
     header = f"? tests ·{shared_ext}" if shared_ext else "? tests"
-    return [header, *(" " + line for line in _tree_lines(payload_by_dir))]
+    return [header, *(" " + line for line in _tree_lines(landmarks))]
 
 
 def _legend_line(text: str, has_priv: bool,
