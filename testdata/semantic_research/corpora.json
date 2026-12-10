@@ -1,0 +1,38 @@
+{
+  "description": "Real-world measurement corpora, acquired read-only OUTSIDE the repo checkout. $ROOT below denotes the corpora root: ${SEMANTIC_RESEARCH_CORPORA:-$HOME/workspace/semantic-research-corpora}. Every acquisition is deterministic: the Java corpora are git-archive extractions of pinned commits (the pin ignores the dirty working tree), angular-app has zero commits so it is a snapshot tree pinned by the sha256 of its sorted (relpath, sha256) manifest. CRITICAL: no copy may contain a .git directory — gather.scan_files takes the git-ls-files branch when <root>/.git exists, and a commit-less repo there would silently scan zero files.",
+  "corpora_root_env_var": "SEMANTIC_RESEARCH_CORPORA",
+  "corpora_root_default": "~/workspace/semantic-research-corpora",
+  "privacy": "Copies come only from the three named project directories under ~/workspace. None of them, and no committed file here, references any private benchmark material (test_corpora.py enforces the forbidden-name list).",
+  "corpora": [
+    {
+      "label": "spring-ai-examples",
+      "source": "~/workspace/spring-ai-examples",
+      "language": "java",
+      "pin": "0c968731737b9cf077f7954f70bcbb24f0a24263",
+      "pin_kind": "git-commit (the working tree is dirty; the commit pin ignores it)",
+      "acquisition": "mkdir -p \"$SEMANTIC_RESEARCH_CORPORA/spring-ai-examples\" && git -C ~/workspace/spring-ai-examples archive 0c968731737b9cf077f7954f70bcbb24f0a24263 | tar -x -C \"$SEMANTIC_RESEARCH_CORPORA/spring-ai-examples\"",
+      "baseline_tokens": { "default": 2556, "all": 4840 },
+      "notes": "The pinned commit itself contains one Emacs lock-file symlink (.#SpringAiJavaFunctionCallbackApplication.java -> mark@feynman.187885:1746111141); hologram's scan emits a deterministic warning and skips the unreadable file. Do not prune it — that would deviate from the pin."
+    },
+    {
+      "label": "kafka-streams-examples",
+      "source": "~/workspace/kafka-streams-examples",
+      "language": "java",
+      "pin": "9df6d342cc754926673d2ed6c41952616f3ad879",
+      "pin_kind": "git-commit",
+      "acquisition": "mkdir -p \"$SEMANTIC_RESEARCH_CORPORA/kafka-streams-examples\" && git -C ~/workspace/kafka-streams-examples archive 9df6d342cc754926673d2ed6c41952616f3ad879 | tar -x -C \"$SEMANTIC_RESEARCH_CORPORA/kafka-streams-examples\"",
+      "baseline_tokens": { "default": 2335, "all": 5185 }
+    },
+    {
+      "label": "angular-app",
+      "source": "~/workspace/angular-app",
+      "language": "typescript",
+      "pin": "dab242cf689825750903a84b6778f738c142d090137a1afec839b5475732c170",
+      "pin_kind": "sha256 of the sorted (relpath, sha256) manifest (commit-less git repo: zero commits, so no commit pin exists; snapshot instead)",
+      "exclusions": [".git", "node_modules", "dist", ".angular"],
+      "acquisition": "mkdir -p \"$SEMANTIC_RESEARCH_CORPORA/angular-app\" && rsync -a --exclude .git --exclude node_modules --exclude dist --exclude .angular ~/workspace/angular-app/ \"$SEMANTIC_RESEARCH_CORPORA/angular-app/\"",
+      "manifest_recipe": "cd \"$SEMANTIC_RESEARCH_CORPORA/angular-app\" && find . -type f | sed 's|^\\./||' | sort | while IFS= read -r f; do printf '%s  %s\\n' \"$(shasum -a 256 \"$f\" | cut -d' ' -f1)\" \"$f\"; done | shasum -a 256",
+      "baseline_tokens": { "default": 454, "all": 485 }
+    }
+  ]
+}
